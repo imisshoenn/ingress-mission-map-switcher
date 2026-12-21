@@ -1,4 +1,4 @@
-Third-party code in this repository is not covered by the MIT license in LICENSE:
+Third-party code in this repository is not covered by the MITNC license in LICENSE:
 
 - gaode.js, and the copy of it inside ingress-mission-map-switcher.user.js: based on
   the basemap-gaode plugin by johnd0e and the fix-china-map-offset plugin by modos189,

@@ -117,4 +117,6 @@ See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map 
 
 ## License
 
-Source code is licensed under the [MIT License](LICENSE). `gaode.js` is based on [IITC-CE](https://github.com/IITC-CE/ingress-intel-total-conversion) and keeps its ISC License (see [NOTICE](NOTICE)).
+Source code is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). `gaode.js` is based on [IITC-CE](https://github.com/IITC-CE/ingress-intel-total-conversion) and keeps its ISC License (see [NOTICE](NOTICE)).
+
+Earlier releases remain available under their [original MIT terms](LICENSE-MIT).
