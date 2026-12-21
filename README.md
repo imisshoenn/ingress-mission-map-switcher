@@ -6,9 +6,10 @@
 
 **Switch basemaps in the Ingress Mission Authoring Tool via browser extension or userscript.**
 
-[![Version](https://img.shields.io/badge/version-1.3.1-0ea5e9?style=flat-square)](manifest.json)
+[![Version](https://img.shields.io/badge/version-1.3.3-0ea5e9?style=flat-square)](manifest.json)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285f4?style=flat-square&logo=googlechrome&logoColor=white)](manifest.json)
 [![Userscript](https://img.shields.io/badge/Userscript-Tampermonkey_·_Greasemonkey-00485b?style=flat-square)](ingress-mission-map-switcher.user.js)
+[![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
 [![Privacy Policy](https://img.shields.io/badge/privacy-local_only-22c55e?style=flat-square)](PRIVACY.md)
 
 [Browser Extension](#browser-extension) · [Userscript](#tampermonkey-and-greasemonkey) · [Amap SDK Setup](#amap-sdk-credentials) · [Map Sources](#map-sources) · [Privacy](#privacy)
@@ -29,6 +30,8 @@ Fix and switch maps in the [Ingress Mission Authoring Tool](https://missions.ing
 ---
 
 ## Browser Extension
+
+Download the [extension ZIP](https://github.com/ngaicde/ingress-mission-map-switcher/releases/latest), extract it, then follow the steps below. The extension runs entirely in your browser.
 
 Requires Chrome 111+ or a compatible Chromium browser (such as Brave).
 

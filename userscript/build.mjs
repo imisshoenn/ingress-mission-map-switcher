@@ -30,6 +30,7 @@ const metadata = `// ==UserScript==
 // @name         ${manifest.name}
 // @namespace    ${namespace}
 // @version      ${manifest.version}
+// @license      LicenseRef-MITNC-1.0; https://github.com/ngaicde/ingress-mission-map-switcher/blob/master/LICENSE
 // @description  ${manifest.description}
 // @homepageURL  ${repo}
 // @supportURL   ${repo}/issues
