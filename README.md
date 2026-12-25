@@ -6,7 +6,7 @@
 
 **Switch basemaps in the Ingress Mission Authoring Tool via browser extension or userscript.**
 
-[![Version](https://img.shields.io/badge/version-1.3.3-0ea5e9?style=flat-square)](manifest.json)
+[![Version](https://img.shields.io/badge/version-1.3.4-0ea5e9?style=flat-square)](manifest.json)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285f4?style=flat-square&logo=googlechrome&logoColor=white)](manifest.json)
 [![Userscript](https://img.shields.io/badge/Userscript-Tampermonkey_·_Greasemonkey-00485b?style=flat-square)](ingress-mission-map-switcher.user.js)
 [![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
