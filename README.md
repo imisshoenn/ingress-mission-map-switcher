@@ -31,7 +31,7 @@ Fix and switch maps in the [Ingress Mission Authoring Tool](https://missions.ing
 
 ## Browser Extension
 
-Download the [extension ZIP](https://github.com/roastane/ingress-mission-map-switcher/releases/latest), extract it, then follow the steps below. The extension runs entirely in your browser.
+Download the [extension ZIP](https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest), extract it, then follow the steps below. The extension runs entirely in your browser.
 
 Requires Chrome 111+ or a compatible Chromium browser (such as Brave).
 
@@ -68,7 +68,7 @@ In a live Brave test with version 1.2.0, all six waypoints in a mission near She
 ## Tampermonkey and Greasemonkey
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey for Firefox](https://addons.mozilla.org/firefox/addon/greasemonkey/).
-2. Open the [installable userscript](https://raw.githubusercontent.com/roastane/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
+2. Open the [installable userscript](https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
 3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
 
 Choose Google Maps, OpenStreetMap, or Amap Roads while editing, and tick **Fix the China offset on Google Maps** to line Google's road map up with the waypoints. **Amap Roads 高德** needs no key. For the Amap SDK, open the mission **Preview**, choose **Amap SDK**, then enter the credentials listed below inside the preview map. The userscript stores the selected map and the offset setting in the script manager. It asks for SDK credentials each time it opens the Amap preview, and Amap receives the credentials and waypoint coordinates when you click **Load**.
