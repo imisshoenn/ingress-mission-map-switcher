@@ -1,0 +1,33 @@
+Switch between Google Maps, OpenStreetMap and Amap Roads (高德地图) while you plan a route in the Ingress Mission Authoring Tool. Your waypoints stay in place as you compare maps. No API key is required.
+
+Fix map alignment in mainland China
+
+On Google Maps, roads can appear several hundred metres away from the portals on your route. The extension adjusts the Map and Terrain layers locally to bring them closer to your waypoints. Satellite imagery stays unchanged. Road labels over satellite imagery may still appear offset.
+
+Choose a map
+
+1. Open a mission at https://missions.ingress.com/ and go to Choose Waypoints.
+2. Click the Ingress Mission Map Switcher icon in your browser toolbar.
+3. Select Google Maps, OpenStreetMap or Amap Roads. The extension remembers your choice.
+
+With Google Maps selected, “Fix China offset” is on by default. Turn it off to restore the original alignment. To check the surrounding area in a separate tab, select “Open map center in Amap”.
+
+Upgrading from an earlier version
+
+The Amap SDK preview and key entry have been removed. If you previously selected the SDK preview, the extension now uses Amap Roads.
+
+Privacy
+
+• Your map choice and offset preference are saved locally in your browser. Previously saved Amap credentials remain in local storage but are no longer used for map requests.
+• Map providers receive requests for tiles in the visible area. The extension no longer sends mission waypoints to Amap for conversion.
+• Opening the map center in Amap sends the center coordinates to Amap.
+• The extension has no analytics or developer-operated data collection service.
+
+Source code and license
+
+This project is source-available under the MIT + NO CLAUDE License (MITNC-1.0), including its restrictions on Anthropic and Claude-related use. Third-party components retain their respective licenses.
+
+Source code: https://github.com/imisshoenn/ingress-mission-map-switcher
+License: https://mitnoclaude.org/
+
+This unofficial extension is not affiliated with or endorsed by Niantic Spatial.
