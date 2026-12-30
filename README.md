@@ -1,111 +1,63 @@
-<div align="center">
-
-<img src="icons/icon-128.png" width="128" alt="Ingress Mission Map Switcher logo">
-
 # Ingress Mission Map Switcher
 
-**Switch basemaps in the Ingress Mission Authoring Tool via browser extension or userscript.**
+**Switch between Google Maps, OpenStreetMap and Amap Roads without moving your mission waypoints.**
 
-[![Version](https://img.shields.io/badge/version-1.3.4-0ea5e9?style=flat-square)](manifest.json)
+[![Release](https://img.shields.io/badge/release-v1.4.0-0ea5e9?style=flat-square)](https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285f4?style=flat-square&logo=googlechrome&logoColor=white)](manifest.json)
 [![Userscript](https://img.shields.io/badge/Userscript-Tampermonkey_·_Greasemonkey-00485b?style=flat-square)](ingress-mission-map-switcher.user.js)
 [![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
-[![Privacy Policy](https://img.shields.io/badge/privacy-local_only-22c55e?style=flat-square)](PRIVACY.md)
+[![Privacy policy](https://img.shields.io/badge/privacy-policy-555555?style=flat-square)](PRIVACY.md)
 
-[Browser Extension](#browser-extension) · [Userscript](#tampermonkey-and-greasemonkey) · [Map Sources](#map-sources) · [Privacy](#privacy)
+Open the [Ingress Mission Authoring Tool](https://missions.ingress.com/) with the [Chrome extension](https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest) or [install the userscript](https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js).
 
-</div>
+![The Mission maps selector beside a numbered sample mission in Shanghai](store/screenshot-popup-1280x800.png)
 
----
+## Choose one installation
 
-Fix and switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com/) from the browser extension's toolbar menu or the userscript's **Mission maps** menu.
+**Chrome or Brave** · Chrome 111 or a compatible Chromium browser is required for the extension.
 
-- **Google Maps, with the China offset fixed.** Google's road map of mainland China sits a few hundred metres away from the editor's waypoints. The switcher moves the road map under them.
-- **OpenStreetMap** and **Amap Roads 高德** as alternative basemaps on the editor's existing map.
+1. Download the extension ZIP from the [latest release](https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest) and extract it into a folder you can keep.
+2. Open **Manage Extensions**, enable **Developer mode** and choose **Load unpacked**. Select the folder containing [manifest.json](manifest.json).
+3. Save any edits in the mission tab before reloading it. Open **Choose Waypoints** in a mission, then choose **Ingress Mission Map Switcher** from the browser toolbar or Extensions menu.
 
-> [!NOTE]
-> Earlier Amap SDK selections now use **Amap Roads 高德**. No API key is required.
+**Tampermonkey or Greasemonkey** · Use this option in a browser with a compatible script manager.
 
----
+1. Open the [installable script](https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm installation.
+2. Save your edits and reload the mission tab. Look for **Mission maps** in the bottom-right corner. If the script does not appear, check the manager’s [user script permission](https://www.tampermonkey.net/faq.php#Q209).
 
-## Browser Extension
+Keep only one version enabled on the page. Both versions use the editor’s Google Maps renderer, so wait for the original map to load.
 
-Download the [extension ZIP](https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest), extract it, then follow the steps below. The extension runs entirely in your browser.
+## Pick a map for the route
 
-Requires Chrome 111+ or a compatible Chromium browser (such as Brave).
+| If you want to… | Choose |
+| --- | --- |
+| Keep the original controls or inspect satellite imagery | **Google Maps** |
+| Check a footpath or pedestrian connection | **OpenStreetMap** |
+| Read local street names in mainland China | **Amap Roads 高德** |
 
-1. Open the browser's **Extensions** → **Manage Extensions** page.
-2. Turn on **Developer mode** and click **Load unpacked**.
-3. Select this folder, which contains `manifest.json`.
-4. Open a mission map. If the tab was open before installation, reload it after saving any edits.
-5. Open **Ingress Mission Map Switcher** from the toolbar or the Extensions menu and choose a map source. Choose **Google Maps** to return to the editor's original map.
+In mainland China, Google’s road and terrain layers can appear several hundred metres away from the portals. **Fix China offset** is on by default. It applies an approximate GCJ-02 projection locally to those layers and leaves satellite imagery alone. On satellite views with labels, the road labels can still appear offset. Switch the setting off to compare with the original projection.
 
-### Update an Unpacked Installation
+[Amap Roads](store/screenshot-roads-1280x800.png) applies its own alignment automatically. Accuracy can vary near the boundary of the correction area. Its tile endpoint is unofficial and may change. No Amap API key or security code is needed. Older SDK selections now open Amap Roads.
 
-1. Update the folder you originally loaded. If you cloned this repository, run `git pull --ff-only` in that folder.
-2. Open `brave://extensions` in Brave or `chrome://extensions` in Chrome and click **Reload** on the **Ingress Mission Map Switcher** card.
-3. Save any in-progress mission edits, then refresh the mission tab. Open the extension menu to choose a basemap.
+## What changes when you switch
 
-### Fix the China Offset on Google Maps
+- **Map controls.** OpenStreetMap and Amap Roads hide Google’s map type, terrain and Street View controls. Select Google Maps to restore them.
+- **Saved choices.** The extension or script manager remembers the layer and offset preference locally. Earlier extension versions may have left credentials in local storage. The current extension does not send them to Amap.
+- **Network requests.** The selected provider receives tile requests for the visible area. Choosing **Open map center in Amap** in the extension sends the centre coordinates to Amap in a new tab. See the [privacy policy](PRIVACY.md).
 
-Keep **Google Maps** selected and leave **Fix China offset** ticked (it is on by default). In mainland China the road map and terrain views then line up with the waypoints. Outside the offset region nothing changes, so the option is safe to leave on everywhere.
+## Update or develop
 
-- **Map** and **Terrain** are corrected.
-- **Satellite** imagery already matches the waypoints and is left as it is.
-- **Satellite with labels** mixes aligned imagery with offset road labels, so its labels stay offset.
+For an unpacked installation, update the files in the same directory, click **Reload** on the extension card, then save and refresh the mission tab. Check that the map selection survives a reload and switching back restores Google’s controls.
 
-The correction is the one IITC-CE applies to Google Maps ([fix-china-map-offset](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/fix-china-map-offset.js)): waypoints keep their real coordinates and only the map tiles move.
+The extension loads the repository files directly. After changing shared logic or the [userscript sources](userscript/), regenerate the [installable file](ingress-mission-map-switcher.user.js) and run the tests from the repository root.
 
-### Use Amap Roads
+```sh
+node userscript/build.mjs
+node --test tests/*.test.mjs
+```
 
-In the mission editor's **Choose Waypoints** step, open the toolbar menu and select **Amap Roads 高德**. This option works without an API key.
+## Credits and licence
 
-In a live Brave test with version 1.2.0, all six waypoints in a mission near Shekou Sea World stayed in place when switching between OpenStreetMap and Amap Roads (then named Gaode Roads). The surrounding roads and waterfront lined up visually on both basemaps. Map/Satellite and Street View were visible on Google Maps and hidden on Amap Roads.
+This unofficial companion has no affiliation with Niantic Spatial. Map data comes from the selected provider. See the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) and the [IITC-CE offset correction](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/fix-china-map-offset.js).
 
----
-
-## Tampermonkey and Greasemonkey
-
-1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey for Firefox](https://addons.mozilla.org/firefox/addon/greasemonkey/).
-2. Open the [installable userscript](https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
-3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
-
-Choose Google Maps, OpenStreetMap, or Amap Roads while editing, and tick **Fix China offset** to line Google's road map up with the waypoints. **Amap Roads 高德** needs no key. The script manager saves your map and offset preferences.
-
-> [!TIP]
-> Use one version at a time so a single switcher manages the map. On Chrome or Brave, enable **Allow User Scripts** in Tampermonkey's extension details if the browser requires it ([Tampermonkey setup](https://www.tampermonkey.net/faq.php#Q209)).
-
-To rebuild the installable script after changing its source, run `node userscript/build.mjs` from the repository root.
-
----
-
----
-
-## Map Sources
-
-- **Google Maps:** The editor's own map. With the offset fix on, the road map and terrain types use an approximate GCJ‑02 projection computed locally, so their tiles sit under the editor's WGS‑84 waypoints in mainland China. No extra requests are made, and turning the option off restores Google's projection ([Offset correction](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/fix-china-map-offset.js)).
-- **OpenStreetMap:** Loads standard raster tiles and shows attribution on the map. The tile service receives visible tile coordinates, uses the browser's HTTP cache, and requests tiles as they are displayed ([OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)).
-- **Amap Roads 高德:** Uses the Chinese road tiles from the IITC-CE Gaode plugin and applies the same approximate GCJ‑02 projection to align the basemap with the waypoints. Alignment can vary near the offset region's boundary, and the unofficial tile endpoint can change ([IITC-CE Gaode plugin](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/basemap-gaode.js)).
-- **External map link:** The browser extension's **Open map center in Amap** link opens Amap with the original map's center when the editor map is visible ([Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point)).
-
-The active basemap and the offset setting are saved locally in the browser. OpenStreetMap and Amap Roads need the editor's Google Maps JavaScript API to initialize.
-
-OpenStreetMap and Amap Roads hide the Google Map/Satellite, Terrain, and Street View controls. They keep the editor's navigation controls and display attribution for the renderer and tile source. Switching back to **Google Maps** restores the original controls.
-
-### Removed in 1.3.0
-
-Baidu previews and custom tile URLs are no longer supported. After updating, a saved Baidu or custom selection falls back to Google Maps, and the extension deletes the stored Baidu key and custom tile settings.
-
----
-
-## Privacy
-
-See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map provider data handling.
-
----
-
-## License
-
-Source code is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). `gaode.js` is based on [IITC-CE](https://github.com/IITC-CE/ingress-intel-total-conversion) and keeps its ISC License (see [NOTICE](NOTICE)).
-
-Earlier releases remain available under their [original MIT terms](LICENSE-MIT).
+The code uses [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Earlier releases retain their [MIT terms](LICENSE-MIT). [gaode.js](gaode.js) retains the IITC-CE ISC licence in [NOTICE](NOTICE).
