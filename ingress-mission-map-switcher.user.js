@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ingress Mission Map Switcher
 // @namespace    https://github.com/g0ddag/ingress-mission-map-switcher
-// @version      1.3.4
+// @version      1.4.0
 // @license      LicenseRef-MITNC-1.0; https://github.com/imisshoenn/ingress-mission-map-switcher/blob/master/LICENSE
 // @description  Fix the China offset on Google Maps in Ingress Mission maps, or switch to OpenStreetMap or Amap (高德) roads.
 // @homepageURL  https://github.com/imisshoenn/ingress-mission-map-switcher
@@ -28,29 +28,20 @@ globalThis.missionBasemapSettings = (() => {
     status: "ingress-mission-basemap:status",
     requestStatus: "ingress-mission-basemap:request-status",
   };
-  // Amap is the English name of 高德 (Gaode): the road tiles and the SDK preview are one provider.
   const sources = {
     google: "Google Maps",
     osm: "OpenStreetMap",
     gaode: "Amap Roads",
-    amap: "Amap SDK",
   };
 
   // Settings saved by earlier versions may name a source that no longer exists.
   function normalize(data) {
-    const source = Object.hasOwn(sources, data?.source) ? data.source : "google";
+    const saved = data?.source === "amap" ? "gaode" : data?.source;
+    const source = Object.hasOwn(sources, saved) ? saved : "google";
     return { source, fixGoogleOffset: data?.fixGoogleOffset !== false };
   }
 
-  function providerCredentials(source, data) {
-    if (source !== "amap") return null;
-    const key = String(data?.key ?? "").trim();
-    const securityCode = String(data?.securityCode ?? "").trim();
-    const code = /^[a-z0-9_-]{1,128}$/i;
-    return code.test(key) && code.test(securityCode) ? { key, securityCode } : null;
-  }
-
-  return { key, credentialsKey, events, sources, normalize, providerCredentials };
+  return { key, credentialsKey, events, sources, normalize };
 })();
 function installMapRuntime() {
   globalThis.missionBasemapSettings = (() => {
@@ -61,29 +52,20 @@ function installMapRuntime() {
       status: "ingress-mission-userscript:status",
       requestStatus: "ingress-mission-userscript:request-status",
     };
-    // Amap is the English name of 高德 (Gaode): the road tiles and the SDK preview are one provider.
     const sources = {
       google: "Google Maps",
       osm: "OpenStreetMap",
       gaode: "Amap Roads",
-      amap: "Amap SDK",
     };
 
     // Settings saved by earlier versions may name a source that no longer exists.
     function normalize(data) {
-      const source = Object.hasOwn(sources, data?.source) ? data.source : "google";
+      const saved = data?.source === "amap" ? "gaode" : data?.source;
+      const source = Object.hasOwn(sources, saved) ? saved : "google";
       return { source, fixGoogleOffset: data?.fixGoogleOffset !== false };
     }
 
-    function providerCredentials(source, data) {
-      if (source !== "amap") return null;
-      const key = String(data?.key ?? "").trim();
-      const securityCode = String(data?.securityCode ?? "").trim();
-      const code = /^[a-z0-9_-]{1,128}$/i;
-      return code.test(key) && code.test(securityCode) ? { key, securityCode } : null;
-    }
-
-    return { key, credentialsKey, events, sources, normalize, providerCredentials };
+    return { key, credentialsKey, events, sources, normalize };
   })();
 
   /*
@@ -555,280 +537,95 @@ function installMapRuntime() {
       } : null;
       document.dispatchEvent(new CustomEvent(events.status, { detail: JSON.stringify(detail) }));
     });
-
-    // The preview publishes only the map inputs already used by its numbered markers.
-    document.addEventListener("ingress-mission-userscript:request-preview", event => {
-      const preview = event.target.closest?.(".preview-mission");
-      if (!preview) return;
-      const scope = window.angular?.element(preview)?.isolateScope();
-      if (!Array.isArray(scope?.waypointMarkers)) return;
-      const points = scope.waypointMarkers.map(marker => ({
-        number: Number(marker.options?.labelContent),
-        lat: marker.location?.latitude,
-        lng: marker.location?.longitude,
-      }));
-      const detail = JSON.stringify({ points, sequential: scope.mission?.definition?._sequential === true });
-      event.target.dispatchEvent(new CustomEvent("ingress-mission-userscript:preview", { detail }));
-    });
   })();
 }
-const previewDocument = [
-  "<!doctype html>",
-  "<html lang=\"en\">",
-  "  <head>",
-  "    <meta charset=\"utf-8\">",
-  "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-  "    <title>Mission preview map</title>",
-  "    <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://*.amap.com https://*.autonavi.com; style-src 'self' 'unsafe-inline' https:; connect-src https:; img-src https: data: blob:; font-src https: data:; worker-src blob:; frame-src https: blob:; form-action 'none'\"><style>html, body, #map, iframe {",
-  "  width: 100%;",
-  "  height: 100%;",
-  "  padding: 0;",
-  "  margin: 0;",
-  "  border: 0;",
-  "}",
-  "",
-  "html, body {",
-  "  overflow: hidden;",
-  "  background: #edf2ee;",
-  "}",
-  "",
-  "iframe {",
-  "  display: block;",
-  "}",
-  "",
-  "#controls {",
-  "  position: absolute;",
-  "  top: 8px;",
-  "  right: 8px;",
-  "  z-index: 100;",
-  "  display: grid;",
-  "  gap: 4px;",
-  "}",
-  "",
-  "#controls button {",
-  "  background: #fff;",
-  "  color: #203a39;",
-  "  border: 1px solid #a6b7b7;",
-  "  border-radius: 4px;",
-  "  box-shadow: 0 1px 4px #0003;",
-  "  width: 32px;",
-  "  height: 32px;",
-  "  padding: 0;",
-  "  cursor: pointer;",
-  "  font: 20px/1 system-ui, sans-serif;",
-  "}",
-  "",
-  ".mission-waypoint {",
-  "  display: grid;",
-  "  place-items: center;",
-  "  box-sizing: border-box;",
-  "  width: 26px;",
-  "  height: 26px;",
-  "  border: 2px solid #9af7e8;",
-  "  border-radius: 50%;",
-  "  background: #154c47;",
-  "  color: white;",
-  "  font: bold 12px/1 system-ui, sans-serif;",
-  "}",
-  "</style>",
-  "    ",
-  "  </head>",
-  "  <body>",
-  "    <div id=\"map\" aria-label=\"Mission map\"></div>",
-  "    <div id=\"controls\" role=\"group\" aria-label=\"Map controls\">",
-  "      <button id=\"zoom-in\" type=\"button\" aria-label=\"Zoom in\">+</button>",
-  "      <button id=\"zoom-out\" type=\"button\" aria-label=\"Zoom out\">−</button>",
-  "      <button id=\"fit\" type=\"button\" aria-label=\"Fit all waypoints\">⌖</button>",
-  "      <button id=\"fullscreen\" type=\"button\" aria-label=\"Toggle full screen\">⛶</button>",
-  "    </div>",
-  "  <script>const renderMissionProviderMap = (() => {",
-  "  const target = document.querySelector(\"#map\");",
-  "  const padding = [36, 54, 36, 36];",
-  "",
-  "  function loadSdk(credentials) {",
-  "    const callback = \"ingressMissionMapSdkReady\";",
-  "    const url = new URL(\"https://webapi.amap.com/maps\");",
-  "    url.searchParams.set(\"v\", \"2.0\");",
-  "    url.searchParams.set(\"key\", credentials.key);",
-  "    url.searchParams.set(\"callback\", callback);",
-  "    window._AMapSecurityConfig = { securityJsCode: credentials.securityCode };",
-  "    return new Promise((resolve, reject) => {",
-  "      const script = document.createElement(\"script\");",
-  "      window[callback] = () => {",
-  "        delete window[callback];",
-  "        if (typeof window.AMap?.Map === \"function\") resolve(window.AMap);",
-  "        else reject(new Error(\"SDK unavailable\"));",
-  "      };",
-  "      script.addEventListener(\"error\", reject, { once: true });",
-  "      script.src = url.href;",
-  "      document.head.append(script);",
-  "    });",
-  "  }",
-  "",
-  "  function amapBatch(sdk, points) {",
-  "    return new Promise((resolve, reject) => {",
-  "      sdk.convertFrom(points.map(({ lng, lat }) => [lng, lat]), \"gps\", (status, result) => {",
-  "        const locations = result?.locations;",
-  "        if (status === \"complete\" && Array.isArray(locations) && locations.length === points.length &&",
-  "            locations.every(point => Number.isFinite(point?.getLng?.()) && Number.isFinite(point?.getLat?.()))) {",
-  "          resolve(locations);",
-  "        } else {",
-  "          reject(new Error(\"Amap coordinate conversion failed\"));",
-  "        }",
-  "      });",
-  "    });",
-  "  }",
-  "",
-  "  async function convertWaypoints(sdk, waypoints) {",
-  "    const batchSize = 40;",
-  "    const converted = [];",
-  "    for (let index = 0; index < waypoints.length; index += batchSize) {",
-  "      converted.push(...await amapBatch(sdk, waypoints.slice(index, index + batchSize)));",
-  "    }",
-  "    return converted;",
-  "  }",
-  "",
-  "  function renderAmap(sdk, waypoints, coords, sequential, onReady) {",
-  "    const map = new sdk.Map(target.id, { center: coords[0], zoom: 17, viewMode: \"2D\", resizeEnable: true });",
-  "    map.on(\"complete\", onReady);",
-  "    const markers = waypoints.map(({ number }, index) => {",
-  "      const badge = document.createElement(\"span\");",
-  "      badge.className = \"mission-waypoint\";",
-  "      badge.textContent = String(number);",
-  "      return new sdk.Marker({ position: coords[index], anchor: \"center\", content: badge, zIndex: 120 });",
-  "    });",
-  "    if (sequential && coords.length > 1) {",
-  "      map.add(new sdk.Polyline({ path: coords, strokeColor: \"#167a70\", strokeWeight: 3 }));",
-  "    }",
-  "    map.add(markers);",
-  "    function fit() {",
-  "      map.setFitView(markers, true, padding, 18);",
-  "    }",
-  "    fit();",
-  "    return { fit, zoomBy: delta => map.setZoom(map.getZoom() + delta) };",
-  "  }",
-  "",
-  "  function bindControls(map) {",
-  "    document.querySelector(\"#zoom-in\").addEventListener(\"click\", () => map.zoomBy(1));",
-  "    document.querySelector(\"#zoom-out\").addEventListener(\"click\", () => map.zoomBy(-1));",
-  "    document.querySelector(\"#fit\").addEventListener(\"click\", map.fit);",
-  "    const fullscreen = document.querySelector(\"#fullscreen\");",
-  "    fullscreen.hidden = !document.fullscreenEnabled;",
-  "    fullscreen.addEventListener(\"click\", () => {",
-  "      const action = document.fullscreenElement",
-  "        ? document.exitFullscreen()",
-  "        : document.documentElement.requestFullscreen();",
-  "      action.catch(() => {});",
-  "    });",
-  "  }",
-  "",
-  "  async function loadMap({ credentials, preview }, onStatus) {",
-  "    let state = \"load-error\";",
-  "    try {",
-  "      const sdk = await loadSdk(credentials);",
-  "      state = \"conversion-error\";",
-  "      const coords = await convertWaypoints(sdk, preview.points);",
-  "      state = \"load-error\";",
-  "      const map = renderAmap(sdk, preview.points, coords, preview.sequential, () => onStatus(\"ready\"));",
-  "      bindControls(map);",
-  "    } catch {",
-  "      onStatus(state);",
-  "    }",
-  "  }",
-  "",
-  "  return loadMap;",
-  "})();",
-  "",
-  "(() => {",
-  "  let initialized = false;",
-  "  window.addEventListener(\"message\", event => {",
-  "    if (initialized || event.source !== parent || !event.origin.startsWith(\"chrome-extension://\") ||",
-  "        event.ports.length !== 1 || event.data?.source !== \"amap\") return;",
-  "    initialized = true;",
-  "    const [port] = event.ports;",
-  "    void renderMissionProviderMap(event.data, state => {",
-  "      port.postMessage(state);",
-  "      port.close();",
-  "    });",
-  "  });",
-  "})();",
-  "</script><script>(() => {",
-  "  const controls = document.querySelector(\"#controls\");",
-  "  controls.hidden = true;",
-  "",
-  "  function showSetup({ source, preview }, port) {",
-  "    const name = \"Amap\";",
-  "    const form = document.createElement(\"form\");",
-  "    form.style.cssText = \"position:absolute;inset:0;z-index:101;display:grid;align-content:center;gap:8px;padding:20px;overflow:auto;background:#10181a;color:#eef7f6;font:14px system-ui\";",
-  "    form.innerHTML = `",
-  "      <strong>${name} preview</strong>",
-  "      <span>Waypoint coordinates are sent to ${name} to align the markers.</span>",
-  "      <label for=\"map-key\">Web JS API key</label>",
-  "      <input id=\"map-key\" name=\"key\" type=\"password\" required maxlength=\"128\" autocomplete=\"off\">",
-  "      <label for=\"security-code\">JS security code</label>",
-  "      <input id=\"security-code\" name=\"securityCode\" type=\"password\" required maxlength=\"128\" autocomplete=\"off\">",
-  "      <button type=\"submit\">Load ${name}</button>",
-  "      <span role=\"status\"></span>`;",
-  "    document.body.append(form);",
-  "    port.postMessage(\"credentials\");",
-  "    const status = form.querySelector('[role=\"status\"]');",
-  "    form.addEventListener(\"submit\", event => {",
-  "      event.preventDefault();",
-  "      const fields = new FormData(form);",
-  "      const key = fields.get(\"key\").trim();",
-  "      const securityCode = fields.get(\"securityCode\").trim();",
-  "      if (!key || !securityCode) {",
-  "        status.textContent = \"Enter the credentials issued by the map provider.\";",
-  "        return;",
-  "      }",
-  "      form.reset();",
-  "      for (const field of form.elements) field.disabled = true;",
-  "      status.textContent = `Loading ${name} and aligning waypoints…`;",
-  "      port.postMessage(\"loading\");",
-  "      let finished = false;",
-  "      const timer = setTimeout(() => finish(\"load-error\"), 35000);",
-  "      function finish(state) {",
-  "        if (finished) return;",
-  "        finished = true;",
-  "        clearTimeout(timer);",
-  "        port.postMessage(state);",
-  "        port.close();",
-  "        if (state === \"ready\") {",
-  "          controls.hidden = false;",
-  "          form.remove();",
-  "        } else {",
-  "          status.textContent = state === \"conversion-error\"",
-  "            ? \"Waypoint conversion failed. Select the provider again to retry.\"",
-  "            : \"The map could not load. Check the key and select the provider again to retry.\";",
-  "        }",
-  "      }",
-  "      void renderMissionProviderMap({ source, preview, credentials: { key, securityCode } }, finish);",
-  "    });",
-  "  }",
-  "",
-  "  let initialized = false;",
-  "  window.addEventListener(\"message\", event => {",
-  "    if (initialized || event.source !== parent || event.origin !== \"https://missions.ingress.com\" ||",
-  "        event.data?.type !== \"ingress-mission-userscript:provider\" ||",
-  "        event.data.source !== \"amap\" || event.ports.length !== 1) return;",
-  "    initialized = true;",
-  "    showSetup(event.data, event.ports[0]);",
-  "  });",
-  "})();",
-  "</script></body>",
-  "</html>",
-  "",
-].join("\n");
-const scriptVersion = "1.3.4";
-const { sources, normalize } = globalThis.missionBasemapSettings;
+// Shared by the extension popup and the userscript's shadow root.
+function mountSwitcher(root, settings, adapter) {
+  const { normalize, sources } = settings;
+  const buttons = [...root.querySelectorAll("[data-source]")];
+  const offset = root.querySelector("#fix-google-offset");
+  const status = root.querySelector("#status");
+  const link = root.querySelector("#amap");
+  root.querySelector("#version").textContent = `v${adapter.version}`;
+  let config = normalize();
+  let busy = false;
+
+  function setBusy(value) {
+    busy = value;
+    for (const control of [...buttons, offset]) control.disabled = value;
+  }
+
+  function render(view) {
+    const source = Object.hasOwn(sources, view?.source) ? view.source : config.source;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.source === source));
+    }
+    offset.checked = config.fixGoogleOffset;
+    offset.closest("label").hidden = source !== "google";
+    status.textContent = !view ? "Open a mission map to use this basemap."
+      : view.tileError ? "Tiles failed to load. Try another map."
+      : `Showing ${sources[source]}${view.offsetFixed ? " with offset correction" : ""}`;
+    if (!link) return;
+    const { lat, lng } = view?.center ?? {};
+    link.hidden = !Number.isFinite(lat) || !Number.isFinite(lng);
+    if (link.hidden) return;
+    const url = new URL("https://uri.amap.com/marker");
+    url.search = new URLSearchParams({
+      position: `${lng.toFixed(6)},${lat.toFixed(6)}`,
+      name: "Mission map center", coordinate: "wgs84",
+      src: "ingress-mission-map-switcher", callnative: "0",
+    });
+    link.href = url;
+  }
+
+  async function save(next) {
+    if (busy) return;
+    const focused = root.querySelector(":focus-visible");
+    setBusy(true);
+    try {
+      await adapter.save(next);
+      config = next;
+      render(await adapter.readView(next));
+    } catch {
+      offset.checked = config.fixGoogleOffset;
+      status.textContent = "Could not save your settings. Try again.";
+    } finally {
+      setBusy(false);
+      if (focused && !root.querySelector(":focus")) focused.focus({ preventScroll: true });
+    }
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => save({ ...config, source: button.dataset.source }));
+  }
+  offset.addEventListener("change", () => save({ ...config, fixGoogleOffset: offset.checked }));
+
+  async function start() {
+    setBusy(true);
+    try {
+      config = normalize(await adapter.load());
+      render(await adapter.readView());
+    } catch {
+      render(null);
+      status.textContent = "Could not load your settings.";
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  void start();
+  return async () => {
+    if (!busy) render(await adapter.readView());
+  };
+}
+const panelMarkup = "<main class=\"panel\">\n      <header class=\"title-row\">\n        <img width=\"32\" height=\"32\" src=\"data:image/png;base64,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\" alt=\"\">\n        <h1>Mission maps</h1>\n        <span id=\"version\" class=\"version\"></span>\n      </header>\n      <p id=\"status\" role=\"status\">Checking the active tab…</p>\n      <div id=\"providers\" role=\"group\" aria-label=\"Basemap\">\n        <button type=\"button\" data-source=\"google\" aria-pressed=\"false\">\n          <svg viewBox=\"0 0 64 40\" aria-hidden=\"true\" fill=\"none\">\n            <rect width=\"64\" height=\"40\" fill=\"#e6e8e5\"/>\n            <path fill=\"#b3dfb9\" d=\"M0 0h27L12 17H0zM51 23h13v17H40z\"/>\n            <path stroke=\"#88c5f8\" stroke-width=\"7\" d=\"M35 -5Q18 7 27 23T12 44\"/>\n            <path stroke=\"white\" stroke-width=\"3\" d=\"M0 25L64 6M9 0l15 40M40 0l12 40M0 34L64 19\"/>\n            <path stroke=\"#f6bd4c\" stroke-width=\"4\" d=\"M-4 5Q18 10 30 19T69 28\"/>\n          </svg>\n          <span>Google Maps</span>\n        </button>\n        <button type=\"button\" data-source=\"osm\" aria-pressed=\"false\">\n          <svg viewBox=\"0 0 64 40\" aria-hidden=\"true\" fill=\"none\">\n            <rect width=\"64\" height=\"40\" fill=\"#f5ead4\"/>\n            <path fill=\"#bdddab\" d=\"M20 0h44v20l-17 5-15-7zM0 20l22 20H0z\"/>\n            <path stroke=\"#94cde3\" stroke-width=\"6\" d=\"M0 12Q28 14 36 30T68 36\"/>\n            <path stroke=\"#fff\" stroke-width=\"3\" d=\"M11 0l-3 40M20 0l16 40M45 0l17 40M0 6L64 30M0 29L64 4\"/>\n            <path stroke=\"#e68c88\" stroke-width=\"4\" d=\"M-2 36L31 19Q37 6 62 -2\"/>\n            <path stroke=\"#ffbf7b\" stroke-width=\"3\" d=\"M31 19L52 41\"/>\n          </svg>\n          <span>OpenStreetMap</span>\n        </button>\n        <button type=\"button\" data-source=\"gaode\" aria-pressed=\"false\">\n          <svg viewBox=\"0 0 64 40\" aria-hidden=\"true\" fill=\"none\">\n            <rect width=\"64\" height=\"40\" fill=\"#e6ebf4\"/>\n            <path fill=\"#afdebd\" d=\"M0 0H20L12 24H0zM48 0H64V14L50 22Z\"/>\n            <path stroke=\"#91c9ff\" stroke-width=\"7\" d=\"M-3 35Q20 35 30 23T68 12\"/>\n            <path stroke=\"#fff\" stroke-width=\"3\" d=\"M-2 15L64 34M0 26L50 0M23 -3L13 46M37 0L32 42M54 0L46 42\"/>\n            <path stroke=\"#f8bf4f\" stroke-width=\"4\" d=\"M0 3L37 15Q46 17 44 26L39 42\"/>\n          </svg>\n          <span>Amap Roads 高德</span>\n        </button>\n      </div>\n      <label class=\"option\" for=\"fix-google-offset\">\n        <span>Fix China offset<small>Align Google Maps with waypoints in mainland China.</small></span>\n        <input id=\"fix-google-offset\" type=\"checkbox\" role=\"switch\" checked>\n      </label>\n      \n    </main>";
+const panelStyles = "/* Shared values. Product colors are scoped so both themes can coexist. */\n:host {\n  --ds-space-4: 4px;\n  --ds-space-8: 8px;\n  --ds-space-12: 12px;\n  --ds-space-16: 16px;\n  --ds-space-24: 24px;\n  --ds-space-32: 32px;\n  --ds-space-48: 48px;\n  --ds-label: 500 .75rem/1.333 system-ui, sans-serif;\n  --ds-caption: 400 .875rem/1.43 system-ui, sans-serif;\n  --ds-body: 400 1rem/1.5 system-ui, sans-serif;\n  --ds-reading: 400 1.125rem/1.6 system-ui, sans-serif;\n  --ds-heading: 500 1.25rem/1.4 system-ui, sans-serif;\n  --ds-display: 500 clamp(1.5rem, 2.67vw, 3rem)/1.12 system-ui, sans-serif;\n  --ds-icon-small: 16px;\n  --ds-icon-tool: 20px;\n  --ds-icon-nav: 24px;\n  --ds-hit-min: 48px;\n  --ds-hit-main: 48px;\n  --ds-radius-media: 16px;\n  --ds-radius-overlay: 24px;\n  --ds-radius-workspace: 24px;\n  --ds-radius-pill: 999px;\n  --ds-shadow-tool: 0 4px 16px rgb(0 0 0 / 8%);\n  --ds-shadow-overlay: 0 8px 24px rgb(0 0 0 / 18%);\n  --ds-feedback: 160ms;\n  --ds-ease: cubic-bezier(.2, 0, 0, 1);\n  --ds-control: 40px;\n  --ds-title: 600 1rem/1.5 system-ui, sans-serif;\n  --ds-action: 600 .875rem/1.43 system-ui, sans-serif;\n  --ds-hover: 8%;\n  --ds-pressed: 12%;\n  --ds-focus-width: 2px;\n  --ds-disabled: .38;\n  --ds-rail: 80px;\n  --ds-nav: 64px;\n}\n@media (prefers-reduced-motion: reduce) {\n  :host { --ds-feedback: 0ms; }\n}\n\n[data-product=\"blog\"] {\n  --ds-surface: #ffffff;\n  --ds-ink: #000000;\n  --ds-well: #f5f5f5;\n  --ds-accent: #ffc21b;\n  --ds-on-accent: #000000;\n  --ds-focus: var(--ds-ink);\n}\n[data-product=\"blog\"][data-theme=\"dark\"] {\n  --ds-surface: #000000;\n  --ds-ink: #ffffff;\n  --ds-well: #161616;\n}\n[data-product=\"editor\"] {\n  --ds-surface: #ffffff;\n  --ds-ink: #191918;\n  --ds-canvas: #f6f5f2;\n  --ds-menu: #ffffff;\n  --ds-tonal: #ffe0ce;\n  --ds-on-tonal: #592407;\n  --ds-well: #efeeeb;\n  --ds-accent: #ff743c;\n  --ds-on-accent: #20160f;\n  --ds-focus: #ad3909;\n  --ds-danger: #c92a2a;\n}\n[data-product=\"editor\"].dark,\n[data-product=\"editor\"][data-theme=\"dark\"] {\n  --ds-canvas: #191918;\n  --ds-menu: #2e2e2d;\n  --ds-tonal: #533320;\n  --ds-on-tonal: #ffdbc9;\n  --ds-surface: #212120;\n  --ds-ink: #f7f7f5;\n  --ds-well: #151514;\n  --ds-focus: #ff925b;\n  --ds-danger: #ff6b6b;\n}\n:root, :host {\n  color-scheme: light dark;\n  --surface: #fff;\n  --ink: #17211f;\n  --muted: #54635f;\n  --accent: #00695f;\n  --tonal: #c6f2e7;\n  --on-tonal: #003d35;\n  --track: #768681;\n  font: var(--ds-caption);\n  color: var(--ink);\n}\n@media (prefers-color-scheme: dark) {\n  :root, :host {\n    --surface: #1b211f;\n    --ink: #eaf2ef;\n    --muted: #b3c1bd;\n    --accent: #81dbca;\n    --tonal: #164d45;\n    --on-tonal: #ccfff4;\n    --track: #93a4a0;\n  }\n}\n* { box-sizing: border-box; }\n[hidden] { display: none !important; }\nbody { width: 360px; margin: 0; background: var(--surface); }\n.panel {\n  padding: 16px;\n  background: var(--surface);\n  color: var(--ink);\n  overflow-wrap: anywhere;\n}\n.title-row, .option, [data-source], #amap {\n  display: flex;\n  align-items: center;\n  gap: var(--ds-space-12);\n}\n.title-row { padding: 4px 8px; }\nh1 { margin: 0; font: var(--ds-heading); letter-spacing: -.02em; }\n.version { margin-left: auto; color: var(--muted); font: var(--ds-label); font-variant-numeric: tabular-nums; }\n#status { margin: 8px 8px 16px; color: var(--muted); min-height: 20px; text-wrap: pretty; }\n#providers { display: grid; gap: 4px; }\n[data-source], #amap, .option, summary {\n  cursor: pointer;\n  transition: background-color var(--ds-feedback) var(--ds-ease);\n  border-radius: var(--ds-radius-media);\n}\n[data-source] {\n  border: 0;\n  width: 100%;\n  padding: 8px 12px 8px 8px;\n  min-height: var(--ds-hit-min);\n  background: transparent;\n  color: inherit;\n  font: var(--ds-body);\n  font-weight: 500;\n  text-align: start;\n}\n[data-source] svg { width: 64px; flex: none; border-radius: 12px; }\n[data-source][aria-pressed=\"true\"] { color: var(--on-tonal); background: var(--tonal); }\n[data-source]::after {\n  content: \"\";\n  flex: none;\n  width: 12px;\n  height: 6px;\n  border: solid currentColor;\n  border-width: 0 0 2px 2px;\n  transform: rotate(-45deg);\n  margin-left: auto;\n  opacity: 0;\n}\n[data-source][aria-pressed=\"true\"]::after { opacity: 1; }\n.option {\n  margin-top: 12px;\n  padding: 12px 8px;\n  justify-content: space-between;\n  font: var(--ds-title);\n}\nsmall { display: block; margin-top: 4px; font: var(--ds-caption); color: var(--muted); text-wrap: pretty; }\ninput[role=\"switch\"] {\n  appearance: none;\n  margin: 0;\n  padding: 4px;\n  flex: none;\n  width: 48px;\n  height: 28px;\n  border: 0;\n  border-radius: var(--ds-radius-pill);\n  background: var(--track);\n  cursor: pointer;\n}\ninput[role=\"switch\"]::before {\n  content: \"\";\n  display: block;\n  width: 20px;\n  height: 20px;\n  border-radius: 50%;\n  background: var(--surface);\n  transition: transform var(--ds-feedback) var(--ds-ease);\n}\ninput[role=\"switch\"]:checked { background: var(--accent); }\ninput[role=\"switch\"]:checked::before { transform: translateX(20px); }\n#amap {\n  margin-top: 8px;\n  padding: 0 8px;\n  min-height: var(--ds-hit-min);\n  color: var(--accent);\n  text-decoration: none;\n  font: var(--ds-action);\n}\n#amap::after { content: \"↗\"; font-size: 20px; margin-left: auto; }\n:focus-visible { outline: var(--ds-focus-width) solid var(--accent); outline-offset: 2px; }\n:disabled { opacity: var(--ds-disabled); cursor: wait; }\n@media (hover: hover) {\n  :is([data-source][aria-pressed=\"false\"], #amap, .option):hover {\n    background: color-mix(in srgb, var(--ink) var(--ds-hover), transparent);\n  }\n}\n@media (forced-colors: active) {\n  input[role=\"switch\"] { appearance: auto; }\n  input[role=\"switch\"]::before { display: none; }\n}\n";
+const scriptVersion = "1.4.0";
+const settings = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
 const storageKey = "missionBasemap";
 const eventPrefix = "ingress-mission-userscript:";
-const previewSelector = ".preview-mission .panel-container > .map";
-let config = normalize();
-let activePreview;
-let scanQueued = false;
 
 function startMapRuntime() {
   if (window.angular || (typeof unsafeWindow !== "undefined" && unsafeWindow === window)) {
@@ -857,233 +654,106 @@ const host = document.createElement("div");
 const root = host.attachShadow({ mode: "open" });
 root.innerHTML = `
   <style>
-    :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 10000; color-scheme: dark; font: 14px system-ui, sans-serif; color: #eef7f6; }
-    details { width: min(300px, calc(100vw - 32px)); }
-    details:not([open]) { width: max-content; margin-left: auto; }
-    summary, section { background: #10181a; border: 1px solid #73d0bf; border-radius: 8px; }
-    summary { cursor: pointer; padding: 9px 12px; }
-    section { position: absolute; bottom: 44px; right: 0; width: 100%; box-sizing: border-box; padding: 12px; }
-    label { display: grid; gap: 4px; }
-    select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
-    p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
-    .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
-    .option { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 12px; }
-    .option input { width: auto; margin: 2px 0 0; }
-    [hidden] { display: none; }
+    :host {
+      all: initial;
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 10000;
+    }
+    ${panelStyles}
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--ds-hit-min);
+      padding: 0 16px;
+      list-style: none;
+      color: var(--on-tonal);
+      background: var(--tonal);
+      box-shadow: var(--ds-shadow-tool);
+      font: var(--ds-action);
+      border-radius: var(--ds-radius-pill);
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border: solid currentColor;
+      border-width: 2px 2px 0 0;
+      transform: translateY(2px) rotate(-45deg);
+    }
+    [open] summary::after { transform: translateY(-2px) rotate(135deg); }
+    .panel {
+      position: absolute;
+      bottom: calc(100% + var(--ds-space-8));
+      right: 0;
+      width: min(360px, calc(100vw - 32px - env(safe-area-inset-right)));
+      max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+      border: 8px solid transparent;
+      border-block-width: 12px;
+      padding: 4px 8px;
+      border-radius: var(--ds-radius-overlay);
+      box-shadow: var(--ds-shadow-overlay);
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--muted) transparent;
+    }
+    @media (max-width: 360px) {
+      [data-source] svg { width: 48px; }
+      [data-source] { font: var(--ds-action); }
+    }
   </style>
   <details>
     <summary>Mission maps</summary>
-    <section>
-      <label>Basemap
-        <select id="source">
-          <option value="google">Google Maps</option>
-          <option value="osm">OpenStreetMap</option>
-          <option value="gaode">Amap Roads 高德</option>
-          <option value="amap">Amap SDK 高德 (preview)</option>
-        </select>
-      </label>
-      <label class="option"><input id="offset" type="checkbox" checked>Fix the China offset on Google Maps</label>
-      <p id="status" role="status"></p>
-      <button id="retry" type="button" hidden>Reload preview map</button>
-      <p class="version">v${scriptVersion}</p>
-    </section>
+    ${panelMarkup}
   </details>`;
 document.documentElement.append(host);
 const menu = root.querySelector("details");
-const selected = root.querySelector("#source");
-const offset = root.querySelector("#offset");
-const status = root.querySelector("#status");
-const retry = root.querySelector("#retry");
-selected.disabled = true;
 
-function request(target, name, response) {
-  let result;
+function apply(config) {
+  document.dispatchEvent(new CustomEvent(eventPrefix + "config", { detail: JSON.stringify(config) }));
+}
+
+function readView(config) {
+  if (config) apply(config);
+  let view = null;
   function receive(event) {
     try {
-      result = JSON.parse(event.detail);
+      view = JSON.parse(event.detail);
     } catch {
-      // The page did not return map data.
+      // Ignore an invalid response from the page.
     }
   }
-  target.addEventListener(eventPrefix + response, receive, { once: true });
-  target.dispatchEvent(new Event(eventPrefix + name, { bubbles: true }));
-  target.removeEventListener(eventPrefix + response, receive);
-  return result;
+  document.addEventListener(eventPrefix + "status", receive, { once: true });
+  document.dispatchEvent(new Event(eventPrefix + "request-status"));
+  document.removeEventListener(eventPrefix + "status", receive);
+  return view;
 }
 
-function readPreview(target) {
-  const data = request(target, "request-preview", "preview");
-  if (!Array.isArray(data?.points) || data.points.length < 1 || data.points.length > 100) return null;
-  const valid = data.points.every(point => Number.isInteger(point?.number) && point.number >= 1 &&
-    point.number <= 100 && Number.isFinite(point.lat) && Math.abs(point.lat) <= 90 &&
-    Number.isFinite(point.lng) && Math.abs(point.lng) <= 180);
-  return valid ? {
-    points: data.points.map(({ number, lat, lng }) => ({ number, lat, lng })),
-    sequential: data.sequential === true,
-  } : null;
-}
-
-function removePreview() {
-  if (!activePreview) return;
-  const { target, frame, port, timer, nativeMap, nativeWasInert, oldPosition } = activePreview;
-  clearTimeout(timer);
-  port.close();
-  frame.remove();
-  if (oldPosition !== undefined) target.style.position = oldPosition;
-  if (nativeMap) nativeMap.inert = nativeWasInert;
-  activePreview = null;
-}
-
-function showPreview(target, preview) {
-  const frame = document.createElement("iframe");
-  frame.title = `${sources[config.source]} mission preview map`;
-  frame.setAttribute("sandbox", "allow-scripts allow-popups allow-forms");
-  frame.setAttribute("allow", "fullscreen");
-  frame.setAttribute("aria-hidden", "true");
-  frame.tabIndex = -1;
-  frame.srcdoc = previewDocument;
-  frame.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;opacity:0;pointer-events:none";
-  const channels = new MessageChannel();
-  const nativeMap = target.querySelector("google-map");
-  const oldPosition = getComputedStyle(target).position === "static" ? target.style.position : undefined;
-  const entry = { target, frame, nativeMap, oldPosition, nativeWasInert: nativeMap?.inert,
-    port: channels.port1, state: "opening", source: config.source };
-  activePreview = entry;
-  if (oldPosition !== undefined) target.style.position = "relative";
-  frame.addEventListener("load", () => {
-    if (activePreview !== entry) return;
-    // The opaque sandbox receives only the preview coordinates. Keys are entered inside it.
-    frame.contentWindow.postMessage({
-      type: eventPrefix + "provider", source: entry.source, preview,
-    }, "*", [channels.port2]);
-  }, { once: true });
-  entry.port.onmessage = ({ data }) => {
-    if (activePreview !== entry ||
-        !["credentials", "loading", "ready", "load-error", "conversion-error"].includes(data)) return;
-    if (data === "credentials") {
-      clearTimeout(entry.timer);
-      if (nativeMap) nativeMap.inert = true;
-      frame.style.opacity = "1";
-      frame.style.pointerEvents = "auto";
-      frame.removeAttribute("aria-hidden");
-      frame.removeAttribute("tabindex");
-    }
-    entry.state = data;
-    updateStatus();
-  };
-  entry.timer = setTimeout(() => {
-    entry.state = "load-error";
-    entry.port.close();
-    updateStatus();
-  }, 10000);
-  target.append(frame);
-}
-
-function isPreviewSource() {
-  return config.source === "amap";
-}
-
-function findPreview() {
-  return [...document.querySelectorAll(previewSelector)].find(target => target.getClientRects().length);
-}
-
-function updateStatus() {
-  retry.hidden = !activePreview || !["load-error", "conversion-error"].includes(activePreview.state);
-  if (isPreviewSource()) {
-    const name = sources[config.source];
-    const labels = {
-      "opening": `Opening the ${name} preview…`,
-      "credentials": `Enter your ${name} credentials on the preview map.`,
-      "loading": `Loading ${name} and aligning waypoints…`,
-      "ready": `Showing ${name} in the mission preview.`,
-      "load-error": `${name} failed to load.`,
-      "conversion-error": `${name} could not convert the waypoints.`,
-    };
-    status.textContent = activePreview
-      ? labels[activePreview.state]
-      : findPreview() ? "Waiting for numbered waypoints…" : `Open the mission Preview to use ${name}.`;
-    return;
-  }
-  const view = request(document, "request-status", "status");
-  if (view === undefined) {
-    status.textContent = "The map script could not start on this page.";
-  } else if (view?.tileError) {
-    status.textContent = "Some map tiles failed to load.";
-  } else {
-    status.textContent = view
-      ? `Showing ${sources[view.source]}${view.offsetFixed ? ", China offset fixed" : ""}.`
-      : "Open a mission map to see your selection.";
-  }
-}
-
-function refreshPreview() {
-  const target = isPreviewSource() ? findPreview() : null;
-  if (activePreview && (activePreview.target !== target || activePreview.source !== config.source)) {
-    removePreview();
-  }
-  if (target && !activePreview) {
-    const preview = readPreview(target);
-    if (preview) showPreview(target, preview);
-  }
-  if (menu.open) updateStatus();
-}
-
-const observer = new MutationObserver(() => {
-  if (scanQueued || !isPreviewSource() || activePreview?.frame.isConnected) return;
-  scanQueued = true;
-  requestAnimationFrame(() => {
-    scanQueued = false;
-    if (activePreview && !activePreview.frame.isConnected) removePreview();
-    refreshPreview();
-  });
-});
-observer.observe(document, { childList: true, subtree: true });
-
-function apply() {
-  document.dispatchEvent(new CustomEvent(eventPrefix + "config", { detail: JSON.stringify(config) }));
-  refreshPreview();
-}
-
-async function save(next) {
-  selected.disabled = offset.disabled = true;
-  try {
-    await GM.setValue(storageKey, JSON.stringify(next));
-    config = next;
-    apply();
-  } catch {
-    selected.value = config.source;
-    offset.checked = config.fixGoogleOffset;
-    status.textContent = "The map preference could not be saved.";
-  } finally {
-    selected.disabled = offset.disabled = false;
-  }
-}
-
-selected.addEventListener("change", () => {
-  void save({ ...config, source: selected.value });
-});
-offset.addEventListener("change", () => {
-  void save({ ...config, fixGoogleOffset: offset.checked });
-});
-menu.addEventListener("toggle", () => {
-  if (menu.open) refreshPreview();
-});
-retry.addEventListener("click", () => {
-  removePreview();
-  refreshPreview();
-});
-
-async function start() {
-  try {
+const refresh = mountSwitcher(root, settings, {
+  version: scriptVersion,
+  async load() {
     const stored = JSON.parse(await GM.getValue(storageKey, "{}"));
-    config = normalize(stored);
-  } catch {
-    // Start with Google Maps when saved settings are unavailable.
+    apply(settings.normalize(stored));
+    return stored;
+  },
+  save: next => GM.setValue(storageKey, JSON.stringify(next)),
+  readView,
+});
+
+menu.addEventListener("toggle", () => {
+  if (menu.open) refresh();
+});
+root.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.open) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
   }
-  selected.value = config.source;
-  offset.checked = config.fixGoogleOffset;
-  selected.disabled = false;
-  apply();
-}
-void start();
+});
+document.addEventListener("pointerdown", event => {
+  if (menu.open && !event.composedPath().includes(host)) menu.open = false;
+}, true);
 })();

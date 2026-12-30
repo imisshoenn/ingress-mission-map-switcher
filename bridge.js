@@ -1,21 +1,15 @@
 (() => {
   const key = "basemap";
-  const credentialsKey = "previewProviderCredentials";
-  const preview = globalThis.missionProviderPreview;
-  delete globalThis.missionProviderPreview;
   const events = {
     config: "ingress-mission-basemap:config",
     status: "ingress-mission-basemap:status",
     requestStatus: "ingress-mission-basemap:request-status",
   };
 
-  let source;
-  function apply(config, credentialsChanged = false, retry = false) {
+  function apply(config) {
     // Strings pass between the isolated extension and page worlds.
-    const { source: selected, fixGoogleOffset } = config ?? {};
-    source = selected;
+    const { source, fixGoogleOffset } = config ?? {};
     document.dispatchEvent(new CustomEvent(events.config, { detail: JSON.stringify({ source, fixGoogleOffset }) }));
-    preview.apply(source, credentialsChanged, retry);
   }
 
   let receivedUpdate = false;
@@ -23,9 +17,7 @@
     if (area !== "local") return;
     if (changes[key]) {
       receivedUpdate = true;
-      apply(changes[key].newValue, Boolean(changes[credentialsKey]));
-    } else if (changes[credentialsKey]) {
-      preview.apply(source, true);
+      apply(changes[key].newValue);
     }
   });
 
@@ -41,14 +33,13 @@
     document.addEventListener(events.status, receive, { once: true });
     document.dispatchEvent(new Event(events.requestStatus));
     document.removeEventListener(events.status, receive);
-    const provider = preview.status();
-    return provider ? { ...status, provider } : status;
+    return status;
   }
 
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     if (message.type === "status" || message.type === "apply-basemap") {
-      if (message.type === "apply-basemap") apply(message.config, false, true);
+      if (message.type === "apply-basemap") apply(message.config);
       respond(requestStatus());
     }
   });

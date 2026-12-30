@@ -2,11 +2,12 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
 const read = name => readFile(new URL(name, root), "utf8");
-const [manifestText, settings, gaode, maps, providerHtml, providerCss, providerJs, ui, providerSetup] =
+const [manifestText, settings, gaode, maps, ui, popup, css, tokens, switcher, icon] =
   await Promise.all([
-    "manifest.json", "settings.js", "gaode.js", "maps.js", "provider-map.html", "provider-map.css",
-    "provider-map.js", "userscript/panel.js", "userscript/provider-setup.js",
-  ].map(read));
+    ...["manifest.json", "settings.js", "gaode.js", "maps.js", "userscript/panel.js",
+      "popup.html", "popup.css", "tokens.css", "switcher.js"].map(read),
+    readFile(new URL("icons/icon-48.png", root), "base64"),
+  ]);
 const manifest = JSON.parse(manifestText);
 const repo = "https://github.com/imisshoenn/ingress-mission-map-switcher";
 // Script managers know an installed script by its name and namespace, so this keeps the account's old name.
@@ -14,17 +15,11 @@ const namespace = "https://github.com/g0ddag/ingress-mission-map-switcher";
 const install = "https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js";
 const output = new URL("ingress-mission-map-switcher.user.js", root);
 
-function scriptLiteral(source) {
-  return source.replaceAll(/<\/script/gi, "<\\/script");
-}
-
-const sandboxPolicy = manifest.content_security_policy.sandbox
-  .replace(/^sandbox [^;]+; /, "")
-  .replace("script-src 'self'", "script-src 'unsafe-inline'") + "; form-action 'none'";
-const previewDocument = providerHtml
-  .replace('<link rel="stylesheet" href="provider-map.css">', `<meta http-equiv="Content-Security-Policy" content="${sandboxPolicy}"><style>${providerCss}</style>`)
-  .replace('<script src="provider-map.js" defer></script>', "")
-  .replace("</body>", `<script>${scriptLiteral(providerJs)}</script><script>${scriptLiteral(providerSetup)}</script></body>`);
+// Use the extension's controls in the shadow DOM, without its external link.
+const panel = popup.match(/<main[\s\S]*?<\/main>/)[0]
+  .replace(/<a id="amap".*?<\/a>/, "")
+  .replace("icons/icon-48.png", "data:image/png;base64," + icon);
+const styles = tokens.replaceAll(":root", ":host") + css;
 
 const metadata = `// ==UserScript==
 // @name         ${manifest.name}
@@ -55,9 +50,9 @@ const result = [
   "function installMapRuntime() {",
   indent(`${settings}\n${gaode}\n${maps}`.replaceAll("ingress-mission-basemap", "ingress-mission-userscript")),
   "}",
-  "const previewDocument = [",
-  ...previewDocument.split("\n").map(line => `  ${JSON.stringify(line)},`),
-  '].join("\\n");',
+  switcher.trimEnd(),
+  `const panelMarkup = ${JSON.stringify(panel)};`,
+  `const panelStyles = ${JSON.stringify(styles)};`,
   `const scriptVersion = ${JSON.stringify(manifest.version)};`,
   ui.trimEnd(),
   "})();",

@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 
 const context = {};
 runInNewContext(readFileSync(new URL("../settings.js", import.meta.url), "utf8"), context);
-const { normalize, providerCredentials, sources } = context.missionBasemapSettings;
+const { normalize, sources } = context.missionBasemapSettings;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test("missing settings select Google Maps with the offset fix on", () => {
@@ -23,8 +23,28 @@ test("the offset fix stays off once switched off", () => {
   assert.deepEqual(plain(normalize({ source: "gaode", fixGoogleOffset: false })), { source: "gaode", fixGoogleOffset: false });
 });
 
-test("only Amap credentials are accepted", () => {
-  assert.deepEqual(plain(providerCredentials("amap", { key: "abc", securityCode: "def" })), { key: "abc", securityCode: "def" });
-  assert.equal(providerCredentials("amap", { key: "abc" }), null);
-  assert.equal(providerCredentials("baidu", { key: "abc" }), null);
+test("saved SDK selections now use Amap Roads without changing offset preferences", () => {
+  assert.deepEqual(plain(normalize({ source: "amap", fixGoogleOffset: false })), {
+    source: "gaode", fixGoogleOffset: false,
+  });
+  assert.deepEqual(Object.keys(sources), ["google", "osm", "gaode"]);
+});
+
+test("an update preserves existing Amap credentials without activating the SDK", async () => {
+  let update;
+  const stored = {
+    basemap: { source: "amap" },
+    previewProviderCredentials: { amap: { key: "saved" }, baidu: { key: "old" } },
+  };
+  runInNewContext(readFileSync(new URL("../provider-access.js", import.meta.url), "utf8"), {
+    missionBasemapSettings: context.missionBasemapSettings,
+    importScripts() {},
+    chrome: {
+      runtime: { onInstalled: { addListener(listener) { update = listener; } } },
+      storage: { local: { get: async () => stored, set: async patch => Object.assign(stored, patch) } },
+    },
+  });
+  await update({ reason: "update" });
+  assert.equal(stored.basemap.source, "gaode");
+  assert.deepEqual(plain(stored.previewProviderCredentials), { amap: { key: "saved" } });
 });

@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/badge/license-MITNC--1.0-22c55e?style=flat-square)](LICENSE)
 [![Privacy Policy](https://img.shields.io/badge/privacy-local_only-22c55e?style=flat-square)](PRIVACY.md)
 
-[Browser Extension](#browser-extension) · [Userscript](#tampermonkey-and-greasemonkey) · [Amap SDK Setup](#amap-sdk-credentials) · [Map Sources](#map-sources) · [Privacy](#privacy)
+[Browser Extension](#browser-extension) · [Userscript](#tampermonkey-and-greasemonkey) · [Map Sources](#map-sources) · [Privacy](#privacy)
 
 </div>
 
@@ -22,10 +22,9 @@ Fix and switch maps in the [Ingress Mission Authoring Tool](https://missions.ing
 
 - **Google Maps, with the China offset fixed.** Google's road map of mainland China sits a few hundred metres away from the editor's waypoints. The switcher moves the road map under them.
 - **OpenStreetMap** and **Amap Roads 高德** as alternative basemaps on the editor's existing map.
-- **Amap SDK 高德** as a provider map in the mission preview.
 
 > [!NOTE]
-> **Amap and Gaode are the same provider.** Amap is the English name of 高德 (Gaode, also AutoNavi). Earlier versions called the road tiles "Gaode Roads"; they are now **Amap Roads**, next to **Amap SDK**.
+> Earlier Amap SDK selections now use **Amap Roads 高德**. No API key is required.
 
 ---
 
@@ -49,7 +48,7 @@ Requires Chrome 111+ or a compatible Chromium browser (such as Brave).
 
 ### Fix the China Offset on Google Maps
 
-Keep **Google Maps** selected and leave **Fix the China offset on Google Maps** ticked (it is on by default). In mainland China the road map and terrain views then line up with the waypoints. Outside the offset region nothing changes, so the option is safe to leave on everywhere.
+Keep **Google Maps** selected and leave **Fix China offset** ticked (it is on by default). In mainland China the road map and terrain views then line up with the waypoints. Outside the offset region nothing changes, so the option is safe to leave on everywhere.
 
 - **Map** and **Terrain** are corrected.
 - **Satellite** imagery already matches the waypoints and is left as it is.
@@ -59,7 +58,7 @@ The correction is the one IITC-CE applies to Google Maps ([fix-china-map-offset]
 
 ### Use Amap Roads
 
-In the mission editor's **Choose Waypoints** step, open the toolbar menu and select **Amap Roads 高德**. This option works without an API key. The **Amap SDK** option draws Amap's own map in the mission preview and requires the credentials below.
+In the mission editor's **Choose Waypoints** step, open the toolbar menu and select **Amap Roads 高德**. This option works without an API key.
 
 In a live Brave test with version 1.2.0, all six waypoints in a mission near Shekou Sea World stayed in place when switching between OpenStreetMap and Amap Roads (then named Gaode Roads). The surrounding roads and waterfront lined up visually on both basemaps. Map/Satellite and Street View were visible on Google Maps and hidden on Amap Roads.
 
@@ -71,7 +70,7 @@ In a live Brave test with version 1.2.0, all six waypoints in a mission near She
 2. Open the [installable userscript](https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
 3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
 
-Choose Google Maps, OpenStreetMap, or Amap Roads while editing, and tick **Fix the China offset on Google Maps** to line Google's road map up with the waypoints. **Amap Roads 高德** needs no key. For the Amap SDK, open the mission **Preview**, choose **Amap SDK**, then enter the credentials listed below inside the preview map. The userscript stores the selected map and the offset setting in the script manager. It asks for SDK credentials each time it opens the Amap preview, and Amap receives the credentials and waypoint coordinates when you click **Load**.
+Choose Google Maps, OpenStreetMap, or Amap Roads while editing, and tick **Fix China offset** to line Google's road map up with the waypoints. **Amap Roads 高德** needs no key. The script manager saves your map and offset preferences.
 
 > [!TIP]
 > Use one version at a time so a single switcher manages the map. On Chrome or Brave, enable **Allow User Scripts** in Tampermonkey's extension details if the browser requires it ([Tampermonkey setup](https://www.tampermonkey.net/faq.php#Q209)).
@@ -80,18 +79,6 @@ To rebuild the installable script after changing its source, run `node userscrip
 
 ---
 
-## Amap SDK Credentials
-
-In the browser extension, open a mission's **Preview** step, then expand **Configure Amap SDK** in the toolbar popup. The browser extension stores credentials locally.
-
-| Provider | Enter in the extension |
-| --- | --- |
-| Amap (高德) | A **Web / JS API 2.0 key** (`Web端 (JS API)`) and its **JS security code** (`安全密钥`). Use credentials for local browser development. [Create an Amap key](https://lbs.amap.com/api/javascript-api-v2/prerequisites) · [Security code setup](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode) |
-
-After saving a key, the extension sends the preview's waypoint coordinates to Amap's official conversion API. Amap draws the numbered markers and any sequential route using the converted GCJ‑02 coordinates. The map runs in a sandboxed frame, and the mission title, descriptions, and portal details stay on the Ingress page ([Amap coordinate conversion](https://lbs.amap.com/api/javascript-api-v2/guide/transform/convertfrom)).
-
-The preview keeps its original map available while Amap loads. If the SDK rejects the credentials, check that the key type and browser usage restrictions allow the extension's map frame. The Amap SDK is a preview option; Google Maps, OpenStreetMap, and Amap Roads are available during waypoint search and selection.
-
 ---
 
 ## Map Sources
@@ -99,10 +86,9 @@ The preview keeps its original map available while Amap loads. If the SDK reject
 - **Google Maps:** The editor's own map. With the offset fix on, the road map and terrain types use an approximate GCJ‑02 projection computed locally, so their tiles sit under the editor's WGS‑84 waypoints in mainland China. No extra requests are made, and turning the option off restores Google's projection ([Offset correction](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/fix-china-map-offset.js)).
 - **OpenStreetMap:** Loads standard raster tiles and shows attribution on the map. The tile service receives visible tile coordinates, uses the browser's HTTP cache, and requests tiles as they are displayed ([OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)).
 - **Amap Roads 高德:** Uses the Chinese road tiles from the IITC-CE Gaode plugin and applies the same approximate GCJ‑02 projection to align the basemap with the waypoints. Alignment can vary near the offset region's boundary, and the unofficial tile endpoint can change ([IITC-CE Gaode plugin](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/basemap-gaode.js)).
-- **Amap SDK 高德:** Amap's official JS API map, shown in the mission preview with your own key.
-- **External map link:** The browser extension's **Open map center in a new tab** link opens Amap with the original map's center when the native preview is visible ([Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point)).
+- **External map link:** The browser extension's **Open map center in Amap** link opens Amap with the original map's center when the editor map is visible ([Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point)).
 
-The active basemap and the offset setting are saved locally in the browser. OpenStreetMap and Amap Roads need the editor's Google Maps JavaScript API to initialize, and the Amap SDK option needs Ingress to load the preview's waypoint model.
+The active basemap and the offset setting are saved locally in the browser. OpenStreetMap and Amap Roads need the editor's Google Maps JavaScript API to initialize.
 
 OpenStreetMap and Amap Roads hide the Google Map/Satellite, Terrain, and Street View controls. They keep the editor's navigation controls and display attribution for the renderer and tile source. Switching back to **Google Maps** restores the original controls.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+The extension and userscript share a new map picker with light and dark themes. Google Maps, OpenStreetMap and Amap Roads work without a key. The Amap SDK preview has been removed. Existing SDK selections switch to Amap Roads, and saved Amap credentials remain local and unused.
+
 ## 1.3.4
 
 The userscript now checks for updates under imisshoenn. The existing namespace is unchanged so script managers can recognise the installation. The extension privacy notice links to the current issue tracker.

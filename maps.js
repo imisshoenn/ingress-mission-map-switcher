@@ -270,19 +270,4 @@
     } : null;
     document.dispatchEvent(new CustomEvent(events.status, { detail: JSON.stringify(detail) }));
   });
-
-  // The preview publishes only the map inputs already used by its numbered markers.
-  document.addEventListener("ingress-mission-basemap:request-preview", event => {
-    const preview = event.target.closest?.(".preview-mission");
-    if (!preview) return;
-    const scope = window.angular?.element(preview)?.isolateScope();
-    if (!Array.isArray(scope?.waypointMarkers)) return;
-    const points = scope.waypointMarkers.map(marker => ({
-      number: Number(marker.options?.labelContent),
-      lat: marker.location?.latitude,
-      lng: marker.location?.longitude,
-    }));
-    const detail = JSON.stringify({ points, sequential: scope.mission?.definition?._sequential === true });
-    event.target.dispatchEvent(new CustomEvent("ingress-mission-basemap:preview", { detail }));
-  });
 })();

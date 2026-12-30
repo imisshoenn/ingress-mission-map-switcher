@@ -1,12 +1,8 @@
-const { sources, normalize } = globalThis.missionBasemapSettings;
+const settings = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
 const storageKey = "missionBasemap";
 const eventPrefix = "ingress-mission-userscript:";
-const previewSelector = ".preview-mission .panel-container > .map";
-let config = normalize();
-let activePreview;
-let scanQueued = false;
 
 function startMapRuntime() {
   if (window.angular || (typeof unsafeWindow !== "undefined" && unsafeWindow === window)) {
@@ -35,232 +31,105 @@ const host = document.createElement("div");
 const root = host.attachShadow({ mode: "open" });
 root.innerHTML = `
   <style>
-    :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 10000; color-scheme: dark; font: 14px system-ui, sans-serif; color: #eef7f6; }
-    details { width: min(300px, calc(100vw - 32px)); }
-    details:not([open]) { width: max-content; margin-left: auto; }
-    summary, section { background: #10181a; border: 1px solid #73d0bf; border-radius: 8px; }
-    summary { cursor: pointer; padding: 9px 12px; }
-    section { position: absolute; bottom: 44px; right: 0; width: 100%; box-sizing: border-box; padding: 12px; }
-    label { display: grid; gap: 4px; }
-    select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
-    p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
-    .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
-    .option { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 12px; }
-    .option input { width: auto; margin: 2px 0 0; }
-    [hidden] { display: none; }
+    :host {
+      all: initial;
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 10000;
+    }
+    ${panelStyles}
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--ds-hit-min);
+      padding: 0 16px;
+      list-style: none;
+      color: var(--on-tonal);
+      background: var(--tonal);
+      box-shadow: var(--ds-shadow-tool);
+      font: var(--ds-action);
+      border-radius: var(--ds-radius-pill);
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border: solid currentColor;
+      border-width: 2px 2px 0 0;
+      transform: translateY(2px) rotate(-45deg);
+    }
+    [open] summary::after { transform: translateY(-2px) rotate(135deg); }
+    .panel {
+      position: absolute;
+      bottom: calc(100% + var(--ds-space-8));
+      right: 0;
+      width: min(360px, calc(100vw - 32px - env(safe-area-inset-right)));
+      max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
+      border: 8px solid transparent;
+      border-block-width: 12px;
+      padding: 4px 8px;
+      border-radius: var(--ds-radius-overlay);
+      box-shadow: var(--ds-shadow-overlay);
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--muted) transparent;
+    }
+    @media (max-width: 360px) {
+      [data-source] svg { width: 48px; }
+      [data-source] { font: var(--ds-action); }
+    }
   </style>
   <details>
     <summary>Mission maps</summary>
-    <section>
-      <label>Basemap
-        <select id="source">
-          <option value="google">Google Maps</option>
-          <option value="osm">OpenStreetMap</option>
-          <option value="gaode">Amap Roads 高德</option>
-          <option value="amap">Amap SDK 高德 (preview)</option>
-        </select>
-      </label>
-      <label class="option"><input id="offset" type="checkbox" checked>Fix the China offset on Google Maps</label>
-      <p id="status" role="status"></p>
-      <button id="retry" type="button" hidden>Reload preview map</button>
-      <p class="version">v${scriptVersion}</p>
-    </section>
+    ${panelMarkup}
   </details>`;
 document.documentElement.append(host);
 const menu = root.querySelector("details");
-const selected = root.querySelector("#source");
-const offset = root.querySelector("#offset");
-const status = root.querySelector("#status");
-const retry = root.querySelector("#retry");
-selected.disabled = true;
 
-function request(target, name, response) {
-  let result;
+function apply(config) {
+  document.dispatchEvent(new CustomEvent(eventPrefix + "config", { detail: JSON.stringify(config) }));
+}
+
+function readView(config) {
+  if (config) apply(config);
+  let view = null;
   function receive(event) {
     try {
-      result = JSON.parse(event.detail);
+      view = JSON.parse(event.detail);
     } catch {
-      // The page did not return map data.
+      // Ignore an invalid response from the page.
     }
   }
-  target.addEventListener(eventPrefix + response, receive, { once: true });
-  target.dispatchEvent(new Event(eventPrefix + name, { bubbles: true }));
-  target.removeEventListener(eventPrefix + response, receive);
-  return result;
+  document.addEventListener(eventPrefix + "status", receive, { once: true });
+  document.dispatchEvent(new Event(eventPrefix + "request-status"));
+  document.removeEventListener(eventPrefix + "status", receive);
+  return view;
 }
 
-function readPreview(target) {
-  const data = request(target, "request-preview", "preview");
-  if (!Array.isArray(data?.points) || data.points.length < 1 || data.points.length > 100) return null;
-  const valid = data.points.every(point => Number.isInteger(point?.number) && point.number >= 1 &&
-    point.number <= 100 && Number.isFinite(point.lat) && Math.abs(point.lat) <= 90 &&
-    Number.isFinite(point.lng) && Math.abs(point.lng) <= 180);
-  return valid ? {
-    points: data.points.map(({ number, lat, lng }) => ({ number, lat, lng })),
-    sequential: data.sequential === true,
-  } : null;
-}
-
-function removePreview() {
-  if (!activePreview) return;
-  const { target, frame, port, timer, nativeMap, nativeWasInert, oldPosition } = activePreview;
-  clearTimeout(timer);
-  port.close();
-  frame.remove();
-  if (oldPosition !== undefined) target.style.position = oldPosition;
-  if (nativeMap) nativeMap.inert = nativeWasInert;
-  activePreview = null;
-}
-
-function showPreview(target, preview) {
-  const frame = document.createElement("iframe");
-  frame.title = `${sources[config.source]} mission preview map`;
-  frame.setAttribute("sandbox", "allow-scripts allow-popups allow-forms");
-  frame.setAttribute("allow", "fullscreen");
-  frame.setAttribute("aria-hidden", "true");
-  frame.tabIndex = -1;
-  frame.srcdoc = previewDocument;
-  frame.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;opacity:0;pointer-events:none";
-  const channels = new MessageChannel();
-  const nativeMap = target.querySelector("google-map");
-  const oldPosition = getComputedStyle(target).position === "static" ? target.style.position : undefined;
-  const entry = { target, frame, nativeMap, oldPosition, nativeWasInert: nativeMap?.inert,
-    port: channels.port1, state: "opening", source: config.source };
-  activePreview = entry;
-  if (oldPosition !== undefined) target.style.position = "relative";
-  frame.addEventListener("load", () => {
-    if (activePreview !== entry) return;
-    // The opaque sandbox receives only the preview coordinates. Keys are entered inside it.
-    frame.contentWindow.postMessage({
-      type: eventPrefix + "provider", source: entry.source, preview,
-    }, "*", [channels.port2]);
-  }, { once: true });
-  entry.port.onmessage = ({ data }) => {
-    if (activePreview !== entry ||
-        !["credentials", "loading", "ready", "load-error", "conversion-error"].includes(data)) return;
-    if (data === "credentials") {
-      clearTimeout(entry.timer);
-      if (nativeMap) nativeMap.inert = true;
-      frame.style.opacity = "1";
-      frame.style.pointerEvents = "auto";
-      frame.removeAttribute("aria-hidden");
-      frame.removeAttribute("tabindex");
-    }
-    entry.state = data;
-    updateStatus();
-  };
-  entry.timer = setTimeout(() => {
-    entry.state = "load-error";
-    entry.port.close();
-    updateStatus();
-  }, 10000);
-  target.append(frame);
-}
-
-function isPreviewSource() {
-  return config.source === "amap";
-}
-
-function findPreview() {
-  return [...document.querySelectorAll(previewSelector)].find(target => target.getClientRects().length);
-}
-
-function updateStatus() {
-  retry.hidden = !activePreview || !["load-error", "conversion-error"].includes(activePreview.state);
-  if (isPreviewSource()) {
-    const name = sources[config.source];
-    const labels = {
-      "opening": `Opening the ${name} preview…`,
-      "credentials": `Enter your ${name} credentials on the preview map.`,
-      "loading": `Loading ${name} and aligning waypoints…`,
-      "ready": `Showing ${name} in the mission preview.`,
-      "load-error": `${name} failed to load.`,
-      "conversion-error": `${name} could not convert the waypoints.`,
-    };
-    status.textContent = activePreview
-      ? labels[activePreview.state]
-      : findPreview() ? "Waiting for numbered waypoints…" : `Open the mission Preview to use ${name}.`;
-    return;
-  }
-  const view = request(document, "request-status", "status");
-  if (view === undefined) {
-    status.textContent = "The map script could not start on this page.";
-  } else if (view?.tileError) {
-    status.textContent = "Some map tiles failed to load.";
-  } else {
-    status.textContent = view
-      ? `Showing ${sources[view.source]}${view.offsetFixed ? ", China offset fixed" : ""}.`
-      : "Open a mission map to see your selection.";
-  }
-}
-
-function refreshPreview() {
-  const target = isPreviewSource() ? findPreview() : null;
-  if (activePreview && (activePreview.target !== target || activePreview.source !== config.source)) {
-    removePreview();
-  }
-  if (target && !activePreview) {
-    const preview = readPreview(target);
-    if (preview) showPreview(target, preview);
-  }
-  if (menu.open) updateStatus();
-}
-
-const observer = new MutationObserver(() => {
-  if (scanQueued || !isPreviewSource() || activePreview?.frame.isConnected) return;
-  scanQueued = true;
-  requestAnimationFrame(() => {
-    scanQueued = false;
-    if (activePreview && !activePreview.frame.isConnected) removePreview();
-    refreshPreview();
-  });
-});
-observer.observe(document, { childList: true, subtree: true });
-
-function apply() {
-  document.dispatchEvent(new CustomEvent(eventPrefix + "config", { detail: JSON.stringify(config) }));
-  refreshPreview();
-}
-
-async function save(next) {
-  selected.disabled = offset.disabled = true;
-  try {
-    await GM.setValue(storageKey, JSON.stringify(next));
-    config = next;
-    apply();
-  } catch {
-    selected.value = config.source;
-    offset.checked = config.fixGoogleOffset;
-    status.textContent = "The map preference could not be saved.";
-  } finally {
-    selected.disabled = offset.disabled = false;
-  }
-}
-
-selected.addEventListener("change", () => {
-  void save({ ...config, source: selected.value });
-});
-offset.addEventListener("change", () => {
-  void save({ ...config, fixGoogleOffset: offset.checked });
-});
-menu.addEventListener("toggle", () => {
-  if (menu.open) refreshPreview();
-});
-retry.addEventListener("click", () => {
-  removePreview();
-  refreshPreview();
-});
-
-async function start() {
-  try {
+const refresh = mountSwitcher(root, settings, {
+  version: scriptVersion,
+  async load() {
     const stored = JSON.parse(await GM.getValue(storageKey, "{}"));
-    config = normalize(stored);
-  } catch {
-    // Start with Google Maps when saved settings are unavailable.
+    apply(settings.normalize(stored));
+    return stored;
+  },
+  save: next => GM.setValue(storageKey, JSON.stringify(next)),
+  readView,
+});
+
+menu.addEventListener("toggle", () => {
+  if (menu.open) refresh();
+});
+root.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.open) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
   }
-  selected.value = config.source;
-  offset.checked = config.fixGoogleOffset;
-  selected.disabled = false;
-  apply();
-}
-void start();
+});
+document.addEventListener("pointerdown", event => {
+  if (menu.open && !event.composedPath().includes(host)) menu.open = false;
+}, true);
