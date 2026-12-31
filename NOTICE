@@ -7,3 +7,5 @@ Third-party code in this repository is not covered by the MITNC license in LICEN
   https://github.com/IITC-CE/ingress-intel-total-conversion
 - The coordinate transform in the same file comes from PRCoords, CC0 1.0.
   https://github.com/Artoria2e5/PRCoords
+
+- fonts/google-sans-flex.woff2: Google Sans Flex, distributed under the SIL Open Font License 1.1. See fonts/google-sans-flex-LICENSE.txt.

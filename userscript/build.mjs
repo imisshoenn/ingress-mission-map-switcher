@@ -19,7 +19,8 @@ const output = new URL("ingress-mission-map-switcher.user.js", root);
 const panel = popup.match(/<main[\s\S]*?<\/main>/)[0]
   .replace(/<a id="amap".*?<\/a>/, "")
   .replace("icons/icon-48.png", "data:image/png;base64," + icon);
-const styles = tokens.replaceAll(":root", ":host") + css;
+// The userscript has no extension URL. Use the local system fallback without requesting a font from the host.
+const styles = tokens.replaceAll(":root", ":host") + css.replace(/@font-face\s*\{[^}]+\}/g, "");
 
 const metadata = `// ==UserScript==
 // @name         ${manifest.name}
