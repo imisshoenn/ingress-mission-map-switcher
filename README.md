@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="store/screenshot-popup-1280x800.png" width="850" alt="Map selector beside a mission route in Shanghai">
+  <img src="store/screenshot-popup-1280x800.png" width="850" alt="Google Maps selected with the China offset correction enabled">
 </p>
 
 ## Choose one installation
@@ -64,7 +64,7 @@ On satellite views with labels, the road labels can still appear offset. Switch 
 Its tile endpoint is unofficial and may change. No Amap API key or security code is needed. Older SDK selections now open Amap Roads.
 
 <p align="center">
-  <img src="store/screenshot-roads-1280x800.png" width="780" alt="Amap Roads beneath the mission waypoints">
+  <img src="store/screenshot-roads-1280x800.png" width="780" alt="Mission maps menu with Amap Roads selected">
 </p>
 
 ## What changes when you switch
