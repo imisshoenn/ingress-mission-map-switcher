@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://imisshoenn.com/projects/ingress-mission-map-switcher/#demo">Compare road alignment</a> &nbsp;·&nbsp;
   <a href="https://github.com/imisshoenn/ingress-mission-map-switcher/releases/latest">Chrome extension</a> &nbsp;·&nbsp;
   <a href="https://raw.githubusercontent.com/imisshoenn/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js">Userscript</a> &nbsp;·&nbsp;
   <a href="PRIVACY.md">Privacy</a>
